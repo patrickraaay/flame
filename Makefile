@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-COMMANDS := setup generate check check-generated check-native check-author dev-web dev-desktop build-runtime build-cli package-desktop release-desktop
+COMMANDS := setup generate check check-generated check-native check-author dev-web dev-desktop build-runtime release-runtime build-cli package-desktop release-desktop
 .PHONY: help $(COMMANDS) stage-web dev-runtime
 help:
 	@echo '$(COMMANDS) dev-runtime'

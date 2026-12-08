@@ -57,6 +57,7 @@ Run from the repository root:
 | `make check-author`                     | Export independent author namespaces, pack JS dependencies and verify Go vendor execution without external network or checkout access |
 | `make dev-web` / `make dev-desktop`     | Browser/native development of the same Web product                                                                                    |
 | `make build-runtime` / `make build-cli` | Headless executable and companion plugin distribution                                                                                 |
+| `make release-runtime`                  | Build, archive and checksum the Runtime distribution                                                                                  |
 | `make package-desktop`                  | Complete Web staging and native packaging                                                                                             |
 | `make release-desktop`                  | Build, verify and package the macOS DMG (optional signing and notarization)                                                           |
 

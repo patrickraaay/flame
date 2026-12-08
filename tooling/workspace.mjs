@@ -711,6 +711,89 @@ async function buildProduct(kind) {
   });
 }
 
+const runtimeExecutables = [
+  "flame-runtime",
+  "frame-runner",
+  "flame-worktree-writer",
+  "flame-plugin-sandbox",
+];
+
+async function releaseRuntime() {
+  const identity = (process.env.FLAME_MACOS_SIGNING_IDENTITY ?? "").trim();
+  await buildProduct("runtime");
+  const target = hostTarget();
+  const directory = join(
+    root,
+    "out/runtime",
+    `${target.GOOS}-${target.GOARCH}`,
+  );
+  const product = JSON.parse(
+    await readFile(
+      join(desktopDirectory, "build/product.generated.json"),
+      "utf8",
+    ),
+  );
+  if (identity && target.GOOS === "darwin") {
+    const pluginExecutables = run(
+      "find",
+      [join(directory, "plugins"), "-type", "f", "-perm", "-111"],
+      root,
+      process.env,
+      true,
+    )
+      .toString()
+      .split("\n")
+      .filter(Boolean);
+    const candidates = [
+      ...runtimeExecutables.map((executable) => join(directory, executable)),
+      ...pluginExecutables,
+    ];
+    for (const path of candidates) {
+      // The bundled Node is already signed upstream; plugins may hold scripts.
+      const kind = run(
+        "file",
+        ["-b", path],
+        root,
+        process.env,
+        true,
+      ).toString();
+      if (!kind.includes("Mach-O")) continue;
+      run("codesign", [
+        "--force",
+        "--options",
+        "runtime",
+        "--timestamp",
+        "--sign",
+        identity,
+        path,
+      ]);
+      run("codesign", ["--verify", "--strict", path]);
+    }
+  }
+  const name = `${product.slug}-runtime-${product.version}-${target.GOOS}-${target.GOARCH}.tar.gz`;
+  const archive = join(root, "out/runtime", name);
+  await rm(archive, { force: true });
+  run("tar", ["-czf", archive, "-C", directory, "."], root, {
+    ...process.env,
+    // BSD tar otherwise stores extended attributes as ._* members.
+    COPYFILE_DISABLE: "1",
+  });
+  // A truncated archive must not look publishable.
+  run("tar", ["-tzf", archive], root, process.env, true);
+  const bytes = await readFile(archive);
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  await writeFile(`${archive}.sha256`, `${sha256}  ${name}\n`);
+  console.log(
+    [
+      `release: ${archive}`,
+      `  size: ${(bytes.length / 1048576).toFixed(1)} MiB`,
+      `  sha256: ${sha256}`,
+      `  signed: ${identity || "as built"}`,
+      `  notarized: no (tar archives cannot be stapled)`,
+    ].join("\n"),
+  );
+}
+
 async function develop(command, args, directory) {
   await buildShared();
   run(command, args, join(root, directory));
@@ -743,6 +826,7 @@ const COMMANDS = {
   "package-desktop": () => packageDesktop(),
   "release-desktop": releaseDesktop,
   "build-runtime": () => buildProduct("runtime"),
+  "release-runtime": releaseRuntime,
   "build-cli": () => buildProduct("cli"),
 };
 
