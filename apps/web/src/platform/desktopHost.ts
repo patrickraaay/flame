@@ -152,6 +152,9 @@ export function createDesktopHostClient(binding: DesktopHostBinding): ClientHost
     async openTerminal(directory) {
       await callDesktop(binding, "OpenTerminal", directory);
     },
+    async openExternal(url) {
+      await callDesktop(binding, "OpenExternal", url);
+    },
     async notificationAuthorization() {
       const host = binding;
       return readAuthorization(host, "NotificationAuthorization");

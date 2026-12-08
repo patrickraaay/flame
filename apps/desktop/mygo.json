@@ -1,0 +1,14 @@
+{
+  "name": "Flame",
+  "slug": "flame",
+  "identifier": "com.tangerg.flame",
+  "version": "0.0.1",
+  "copyright": "(c) 2026, tangerg",
+  "icon": "build/appicon.png",
+  "main": ".",
+  "bindings": ".mygo/bindings.ts",
+  "devUrl": "http://127.0.0.1:5174",
+  "devCommand": "FLAME_VITE_PORT=5174 npm --prefix ../web run dev -- --port 5174 --strictPort",
+  "urlSchemes": ["flame"],
+  "macos": { "minimumSystemVersion": "14.0" }
+}

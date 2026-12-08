@@ -1,14 +1,15 @@
 # Native Desktop host
 
-`apps/desktop` owns the Wails v3 host, native window/chrome, platform bridge,
+`apps/desktop` owns the MyGo host, native window/chrome, platform bridge,
 local Runtime credential handoff and macOS packaging. The product UI is the shared
 [Web application](../web/README.md), with architecture at
-[Web ownership](../web/ARCHITECTURE.md). Browser and Wails do not have separate
+[Web ownership](../web/ARCHITECTURE.md). Browser and MyGo do not have separate
 product state or a second protocol client.
 
-Use the Go version in `go.work` and the exact Wails v3 version selected in
-`go.mod`. macOS is the shipping target. Framework v2 commands and generated
-binding conventions do not apply.
+Use the Go version in `go.work` and the exact MyGo version selected in
+`go.mod` (also the `tool` entry that runs `mygo`). macOS is the shipping
+target. The app runs inside MyGo's WKWebView and reaches Go through
+`mygo.Bind`.
 
 ```sh
 # From the repository root
@@ -24,17 +25,20 @@ distribution includes its build-owned Web policy; the shared `local-runtime/weba
 same script nonce, embedding and verified-cache rules as Runtime HTTP. A missing
 or invalid policy refuses startup instead of falling back to unprotected HTML. The host embeds only that package-local
 staging directory. Edit Web sources in `apps/web`; do not edit staged assets.
-The native Taskfile delegates this shared graph to the root and owns platform
-compilation, icon packaging and signing steps. Product name and slug belong to
-`apps/web/src/app/product.ts`; native identifier, version, description and copyright
-belong to `build/product.mjs`. `tooling/presentation.mjs` projects these owners and
-the Web theme canvas into the native Go constants, Task metadata and both plists.
+Production builds register that handler for the `mygo` scheme; `mygo dev`
+skips it and loads the Vite server instead.
+
+Product name and slug belong to `apps/web/src/app/product.ts`; native identifier,
+version, description and copyright belong to `build/product.mjs`.
+`tooling/presentation.mjs` projects these owners and the Web theme canvas into the
+native Go constants, the MyGo configuration, and the packaging plist.
 Run `make generate` after changing an owner; generated files are not packaging
 configuration. Deliveries are under `out/desktop/darwin-<architecture>`.
 
 `build/product.mjs` also owns the macOS deployment target and native compiler/linker
-policy. Wails compilation, independent Go checks and generated plists consume the
-same values. Native verification checks the resulting Mach-O deployment target.
+policy. The packaging build, independent Go checks, the MyGo configuration and
+generated plists consume the same values. Native verification checks the
+resulting Mach-O deployment target.
 The installation floor does not identify the installed WebKit version. macOS 14
 requires software updates supplying the Web Host's required Safari/WebKit 26
 capabilities. The shared Web bootstrap diagnoses missing capabilities before
@@ -46,10 +50,11 @@ Linker warnings are fatal except the duplicate system-library diagnostic produce
 by Go's per-package Objective-C linkage ([Go #67799](https://github.com/golang/go/issues/67799)).
 
 Each macOS distribution targets one explicit `amd64` or `arm64` architecture.
-`ARCH` selects `TARGET_ARCH` for Go compilation and the build output directory.
 The Mac app contains the native Desktop client and its presentation assets.
-Packaging signs the assembled bundle in a staging directory and publishes it
-after signature verification succeeds.
+Packaging builds the Go binary with the production policy, assembles the bundle
+in a staging directory, signs it ad hoc, and verifies the signature. Distribution
+signing and notarization use the same bundle after `codesign` with the release
+identity.
 
 For local use, run `make build-runtime` and start `flame-runtime` from its
 distribution directory under `out/runtime`. That distribution contains its own
@@ -58,22 +63,27 @@ the configured local endpoint through the credential handoff. It can also
 connect to a remote Runtime.
 
 The actual exported `DesktopHost` receiver methods own the native IPC entrance.
-`internal/bridge` owns its pure wire types, typed notification constants and value
-refinements. `cmd/bridgegen` reads those declarations without compiling Wails,
-reuses the SDK's pure `wiregen` Schema/TypeScript renderer and emits the Web method,
-type and Zod projection. Unsupported types or schema keywords fail generation.
+`main` binds that value with `mygo.Bind`, and the page calls it through the
+`mygo-runtime` client. `internal/bridge` owns the pure wire types, typed
+notification constants and value refinements. `cmd/bridgegen` reads those
+declarations without compiling MyGo, reuses the SDK's pure `wiregen`
+Schema/TypeScript renderer and emits the Web method, type and Zod projection.
+Unsupported types or schema keywords fail generation.
 The component SDK owns the notification permission vocabulary. The bridge
 keeps its own closed values, and the generated schema's SDK type annotation
 fails type checking if Desktop could report a value the SDK does not define.
 On macOS, authorization reads the operating system's full notification setting.
 Desktop asks for permission only while that setting is undecided, then reads
-the same setting again. Wails owns the request, delivery and opened callbacks.
+the same setting again. MyGo owns delivery and click callbacks; the host keeps
+each notification's installed-view target in its data directory so a click
+still resolves after a relaunch.
 
-The macOS app registers the installed-view URL scheme. It hands the latest
-incoming view address to the shared Workbench when its navigation is ready.
-The Workbench opens the installed view, which resolves the target through its
-ordinary calls to the attached Runtime. Open report links with the Runtime
-that owns the original Project and installed view.
+The macOS app registers the installed-view URL scheme. MyGo reports incoming
+URLs through `App.OnOpenURL`; the host hands the latest view address to the
+shared Workbench when its navigation is ready. The Workbench opens the installed
+view, which resolves the target through its ordinary calls to the attached
+Runtime. Open report links with the Runtime that owns the original Project and
+installed view.
 
 From `apps/desktop`, regenerate the bridge with:
 
@@ -98,9 +108,11 @@ endpoint; resetting the connection selects the live native observation again.
 A Desktop opened before Runtime can therefore recover when Runtime creates its
 token, without restarting the renderer. Failed native reads can also be retried.
 
-Vite owns frontend HMR at the one `VITE_PORT` selected by the Taskfile. Wails
-watches native Go sources and ignores generated Web staging. Teardown closes the
-window generation and its client resources; the native host attaches to its configured local Runtime and reads its credential through local-runtime.
+Vite owns frontend HMR at the one `FLAME_VITE_PORT` selected by the generated
+MyGo configuration. `mygo dev` watches native Go sources and ignores generated
+Web staging. Teardown closes the window generation and its client resources;
+the native host attaches to its configured local Runtime and reads its
+credential through local-runtime.
 
 The native save panel owns each export destination. Each save uses the same exclusive
 transfer from destination selection through publication. The Web client sends bounded
@@ -112,5 +124,5 @@ Cancellation, a main-frame navigation, shutdown, and failed transfers discard st
 Cleanup errors remain visible. The transfer retains ownership of a staging file after a
 failed removal and blocks another export until the staging file is removed.
 
-`make check-native` packages and verifies the signed Wails app in a temporary
-output directory and runs the native Go tests and build.
+`make check-native` stages the Web product, packages the Desktop app in a temporary
+output directory, and runs the native Go tests and build.

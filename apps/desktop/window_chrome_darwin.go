@@ -15,8 +15,8 @@ static WKWebView *findWebView(NSView *view) {
 	return nil;
 }
 
-static WKWebView *windowWebView(void *windowHandle) {
-	NSWindow *window = (__bridge NSWindow *)windowHandle;
+static WKWebView *windowWebView(uintptr_t windowHandle) {
+	NSWindow *window = (__bridge NSWindow *)(void *)windowHandle;
 	if (window == nil || window.contentView == nil) return nil;
 	return findWebView(window.contentView);
 }
@@ -27,9 +27,9 @@ typedef struct {
 	int measured;
 } ChromeMetrics;
 
-static ChromeMetrics measureOnMain(void *windowHandle) {
+static ChromeMetrics measureOnMain(uintptr_t windowHandle) {
 	ChromeMetrics metrics = {0, 0, 0};
-	NSWindow *window = (__bridge NSWindow *)windowHandle;
+	NSWindow *window = (__bridge NSWindow *)(void *)windowHandle;
 	if (window == nil) return metrics;
 	NSButton *close = [window standardWindowButton:NSWindowCloseButton];
 	NSButton *zoom = [window standardWindowButton:NSWindowZoomButton];
@@ -53,10 +53,10 @@ static ChromeMetrics measureOnMain(void *windowHandle) {
 	return metrics;
 }
 
-// AppKit may only be touched from the main thread. Wails runs a binding call on
+// AppKit may only be touched from the main thread. MyGo runs a binding call on
 // its own goroutine, so the work hops across; dispatch_sync from the main thread
 // onto its own queue would deadlock, hence the check.
-static ChromeMetrics windowChromeMetrics(void *windowHandle) {
+static ChromeMetrics windowChromeMetrics(uintptr_t windowHandle) {
 	if ([NSThread isMainThread]) return measureOnMain(windowHandle);
 	__block ChromeMetrics metrics;
 	dispatch_sync(dispatch_get_main_queue(), ^{ metrics = measureOnMain(windowHandle); });
@@ -66,14 +66,12 @@ static ChromeMetrics windowChromeMetrics(void *windowHandle) {
 */
 import "C"
 
-import "unsafe"
-
 // Web content cannot see AppKit's control geometry, and hiding the native buttons
 // would discard platform behavior such as the zoom button's tiling menu. The
 // titlebar height deliberately stays with the visual style. The exact window
 // handle is passed because an application-global window list could select a sheet
 // or file dialog.
-func nativeWindowChrome(window unsafe.Pointer) (controlsCentreY, controlsInlineEnd float64, measured bool) {
-	metrics := C.windowChromeMetrics(window)
+func nativeWindowChrome(window uintptr) (controlsCentreY, controlsInlineEnd float64, measured bool) {
+	metrics := C.windowChromeMetrics(C.uintptr_t(window))
 	return float64(metrics.controlsCentreY), float64(metrics.controlsInlineEnd), metrics.measured != 0
 }

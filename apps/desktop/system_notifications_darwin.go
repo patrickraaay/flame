@@ -20,6 +20,18 @@ static bool readNotificationAuthorization(int64_t timeout, UNAuthorizationStatus
 		return true;
 	}
 }
+
+static bool requestNotificationPermission(int64_t timeout) {
+	@autoreleasepool {
+		dispatch_semaphore_t done = dispatch_semaphore_create(0);
+		__block bool answered = false;
+		[[UNUserNotificationCenter currentNotificationCenter] requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionSound | UNAuthorizationOptionBadge) completionHandler:^(BOOL granted, NSError *error) {
+			answered = true;
+			dispatch_semaphore_signal(done);
+		}];
+		return dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, timeout)) == 0 && answered;
+	}
+}
 */
 import "C"
 
@@ -33,8 +45,7 @@ import (
 
 const notificationSettingsReadTimeout = 15 * time.Second
 
-func (wailsNotifications) authorization() (bridge.NotificationAuthorization, error) {
-	// Wails reduces the OS setting to a boolean and loses explicit denials.
+func (mygoNotifications) authorization() (bridge.NotificationAuthorization, error) {
 	var status C.UNAuthorizationStatus
 	if !C.readNotificationAuthorization(C.int64_t(notificationSettingsReadTimeout), &status) {
 		return "", context.DeadlineExceeded
@@ -49,4 +60,12 @@ func (wailsNotifications) authorization() (bridge.NotificationAuthorization, err
 	default:
 		return "", fmt.Errorf("unexpected notification authorization status %d", status)
 	}
+}
+
+// The OS decides when it asks; the answer is read back by authorization.
+func (mygoNotifications) requestAuthorization() error {
+	if !C.requestNotificationPermission(C.int64_t(notificationSettingsReadTimeout)) {
+		return context.DeadlineExceeded
+	}
+	return nil
 }

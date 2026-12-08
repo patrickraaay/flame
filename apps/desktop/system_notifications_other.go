@@ -2,15 +2,17 @@
 
 package main
 
-import "github.com/Tangerg/flame/apps/desktop/internal/bridge"
+import (
+	"github.com/Tangerg/flame/apps/desktop/internal/bridge"
 
-func (w wailsNotifications) authorization() (bridge.NotificationAuthorization, error) {
-	allowed, err := w.service.CheckNotificationAuthorization()
-	if err != nil {
-		return "", err
+	"github.com/egoist/mygo"
+)
+
+func (mygoNotifications) authorization() (bridge.NotificationAuthorization, error) {
+	if !mygo.NotificationsSupported() {
+		return bridge.NotificationsUnsupported, nil
 	}
-	if allowed {
-		return bridge.NotificationsGranted, nil
-	}
-	return bridge.NotificationsUndecided, nil
+	return bridge.NotificationsGranted, nil
 }
+
+func (mygoNotifications) requestAuthorization() error { return nil }

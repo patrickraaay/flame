@@ -30,7 +30,7 @@ npm run lab:build --workspace @flame/web
 ```
 
 The static preview writes `out/web/lab`. For native qualification, open a
-loopback HTTP Lab URL in a disposable Wails host with isolated app identity and
+loopback HTTP Lab URL in a disposable MyGo host with isolated app identity and
 data. Keep its ordinary zoom and bindings. Validate packaged startup separately
 using the production entry and staged assets. See
 [Desktop UI polish](../DESKTOP_UI_POLISH.md).

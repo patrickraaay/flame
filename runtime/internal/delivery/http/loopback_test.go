@@ -20,9 +20,9 @@ func TestLoopbackRPCRequiresTrustedBrowserAuthority(t *testing.T) {
 		{"[0:0:0:0:0:0:0:1]:17171", "http://[::1]:17171", true},
 		{"127.0.0.1:17171", "http://127.0.0.1:17171?", false},
 		{"127.0.0.1:17171", "http://127.0.0.1:17171#", false},
-		{"127.0.0.1:17171", "wails://localhost", true},
+		{"127.0.0.1:17171", "mygo://localhost", true},
 	} {
-		s := &Server{authentication: LoopbackOnlyAuthentication(), corsOrigins: []string{"wails://localhost", "*"}}
+		s := &Server{authentication: LoopbackOnlyAuthentication(), corsOrigins: []string{"mygo://localhost", "*"}}
 		r := httptest.NewRequest(http.MethodPost, "http://"+tc.host+"/v2/rpc", nil)
 		if tc.origin != "" {
 			r.Header.Set("Origin", tc.origin)

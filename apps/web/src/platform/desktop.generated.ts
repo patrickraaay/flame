@@ -74,6 +74,7 @@ interface DesktopHostMethods {
   ChooseWorkingDirectory: { args: []; result: string };
   FinishFileSave: { args: [id: string]; result: void };
   NotificationAuthorization: { args: []; result: NotificationAuthorization };
+  OpenExternal: { args: [rawURL: string]; result: void };
   OpenPath: { args: [path: string]; result: void };
   OpenTerminal: { args: [directory: string]; result: void };
   RequestNotificationAuthorization: { args: []; result: NotificationAuthorization };
@@ -86,77 +87,82 @@ interface DesktopHostMethods {
 
 export const DesktopMethods = {
   AppendFileSave: {
-    name: "main.DesktopHost.AppendFileSave",
+    name: "DesktopHost.AppendFileSave",
     args: z.tuple([z.string(), z.int(), z.string()]),
     result: z.void(),
   },
   BeginFileSave: {
-    name: "main.DesktopHost.BeginFileSave",
+    name: "DesktopHost.BeginFileSave",
     args: z.tuple([z.string(), z.int()]),
     result: z.string(),
   },
   Bootstrap: {
-    name: "main.DesktopHost.Bootstrap",
+    name: "DesktopHost.Bootstrap",
     args: z.tuple([]),
     result: z.lazy(() => DesktopBootstrapSchema),
   },
   CancelFileSave: {
-    name: "main.DesktopHost.CancelFileSave",
+    name: "DesktopHost.CancelFileSave",
     args: z.tuple([z.string()]),
     result: z.void(),
   },
   ChooseWorkingDirectory: {
-    name: "main.DesktopHost.ChooseWorkingDirectory",
+    name: "DesktopHost.ChooseWorkingDirectory",
     args: z.tuple([]),
     result: z.string(),
   },
   FinishFileSave: {
-    name: "main.DesktopHost.FinishFileSave",
+    name: "DesktopHost.FinishFileSave",
     args: z.tuple([z.string()]),
     result: z.void(),
   },
   NotificationAuthorization: {
-    name: "main.DesktopHost.NotificationAuthorization",
+    name: "DesktopHost.NotificationAuthorization",
     args: z.tuple([]),
     result: z.lazy(() => NotificationAuthorizationSchema),
   },
+  OpenExternal: {
+    name: "DesktopHost.OpenExternal",
+    args: z.tuple([z.string()]),
+    result: z.void(),
+  },
   OpenPath: {
-    name: "main.DesktopHost.OpenPath",
+    name: "DesktopHost.OpenPath",
     args: z.tuple([z.string()]),
     result: z.void(),
   },
   OpenTerminal: {
-    name: "main.DesktopHost.OpenTerminal",
+    name: "DesktopHost.OpenTerminal",
     args: z.tuple([z.string()]),
     result: z.void(),
   },
   RequestNotificationAuthorization: {
-    name: "main.DesktopHost.RequestNotificationAuthorization",
+    name: "DesktopHost.RequestNotificationAuthorization",
     args: z.tuple([]),
     result: z.lazy(() => NotificationAuthorizationSchema),
   },
   RevealPath: {
-    name: "main.DesktopHost.RevealPath",
+    name: "DesktopHost.RevealPath",
     args: z.tuple([z.string()]),
     result: z.void(),
   },
   RevealWindow: {
-    name: "main.DesktopHost.RevealWindow",
+    name: "DesktopHost.RevealWindow",
     args: z.tuple([]),
     result: z.void(),
   },
   SendNotification: {
-    name: "main.DesktopHost.SendNotification",
+    name: "DesktopHost.SendNotification",
     args: z.tuple([z.lazy(() => DesktopNotificationSchema)]),
     result: z.void(),
   },
   TakeViewLink: {
-    name: "main.DesktopHost.TakeViewLink",
+    name: "DesktopHost.TakeViewLink",
     args: z.tuple([]),
     result: z.lazy(() => ViewLinkSchema),
   },
   WindowChrome: {
-    name: "main.DesktopHost.WindowChrome",
+    name: "DesktopHost.WindowChrome",
     args: z.tuple([]),
     result: z.lazy(() => WindowChromeSchema),
   },

@@ -54,7 +54,7 @@ accent _scarcity_, tabular numerals, keyboard-focus discipline, reduced-motion.
 
 ## 1. Overview
 
-Flame is an agent client — a desktop application (Wails / React) that streams Flame Runtime Protocol events from a Go runtime and renders them as a chat surface with inline tool calls, code, diagrams, and approval flows. The frontend is a **view onto a runtime**, not the runtime itself — but it presents as a refined, calm product surface, not a dense console.
+Flame is an agent client — a desktop application (MyGo / React) that streams Flame Runtime Protocol events from a Go runtime and renders them as a chat surface with inline tool calls, code, diagrams, and approval flows. The frontend is a **view onto a runtime**, not the runtime itself — but it presents as a refined, calm product surface, not a dense console.
 
 Light and dark are **equal first-class themes**; the default follows the OS (`prefers-color-scheme`) and tracks it live. Neither scheme is second-class.
 
@@ -1217,7 +1217,7 @@ viewports, text scaling, and native interaction.
 
 ## Responsive document and shared renderers
 
-Native window geometry belongs to the Wails host. On macOS, the standard Wails
+Native window geometry belongs to the MyGo host. On macOS, the standard MyGo
 View menu changes `WKWebView.pageZoom` so the content reflows within its viewport.
 WebKit owns that scale; the host converts native window-button geometry from
 AppKit points to CSS pixels using the same value. Native fullscreen supplies

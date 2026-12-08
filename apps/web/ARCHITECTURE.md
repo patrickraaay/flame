@@ -1,8 +1,8 @@
 # Flame graphical client architecture
 
-The same React application runs in a browser and a Wails WebView. Runtime owns
+The same React application runs in a browser and a MyGo WebView. Runtime owns
 execution and durable product facts; the graphical client owns authoring,
-navigation, projections, and presentation. Browser and Wails environments use the
+navigation, projections, and presentation. Browser and MyGo environments use the
 same Runtime-owned TypeScript client.
 
 Repository rules live in [`../../AGENTS.md`](../../AGENTS.md). The Runtime
@@ -18,7 +18,7 @@ current ownership and dependency structure.
 | `src/main.tsx`, `src/App.tsx`    | Construct the client environment, mount React, and supply the selected plugins                                                                |
 | `src/router.tsx`, `src/pages/`   | TanStack route wiring and the page shells it mounts                                                                                           |
 | `src/app/`                       | Composition, product plugin selection, renderer startup and shutdown, protocol client identity                                                |
-| `src/platform/`                  | Browser/Wails bootstrap and actual native capabilities                                                                                        |
+| `src/platform/`                  | Browser/MyGo bootstrap and actual native capabilities                                                                                        |
 | `src/extensions/host/`           | React integration with the plugin Host, installation readiness, disposal, slots, shortcuts, error boundaries                                  |
 | `src/extensions/`                | Generic point registration, contribution lifetimes, host contracts and selectors                                                              |
 | `src/features/`                  | Product feature owners and their plugin contributions                                                                                         |
@@ -583,21 +583,21 @@ workspace state from a stale callback.
 
 `platform/clientHost.ts` selects the environment before bootstrap. The desktop
 host validates native IPC replies. The browser host provides same-origin
-bootstrap and browser downloads without importing Wails into the protocol SDK.
+bootstrap and browser downloads without importing MyGo into the protocol SDK.
 
-Only a connection matching the Runtime bootstrapped by Wails may use native
+Only a connection matching the Runtime bootstrapped by MyGo may use native
 workspace Open, Reveal, or folder selection. These actions recheck current
 locality when invoked. A connection replacement fences late picker results.
 The relevant features consume narrow local-action, notification, window, and
 image-save dependencies rather than a host bag.
 
-The Go module under `apps/desktop` remains a small Wails host. Its actual
+The Go module under `apps/desktop` remains a small MyGo host. Its actual
 `DesktopHost` receiver methods own the method list; `internal/bridge` owns the pure
 wire DTOs and their existing refinements. `cmd/bridgegen` reads the actual method AST,
 uses Frame’s public schema/TypeScript renderer, and generates
 `platform/desktop.generated.ts` plus the portable component SDK notification enum.
 The host adapter validates those generated wire contracts. `make check-generated`
-and `tooling/integration` detect generator drift without compiling Wails. Runtime
+and `tooling/integration` detect generator drift without compiling MyGo. Runtime
 execution and persistence remain with Runtime.
 
 ## Design system and observability
@@ -633,7 +633,7 @@ provider credentials. Product behavior is verified against that real Runtime, no
 against in-memory feature fixtures.
 
 Visual fixtures use `lab/scenarios/client.tsx` and pass the fixture explicitly to their
-setup functions. Each fixture owns its plugins, memory-transport clients and cleanup. Native package verification follows the supported Wails target in
+setup functions. Each fixture owns its plugins, memory-transport clients and cleanup. Native package verification follows the supported MyGo target in
 [`../Taskfile.yml`](../desktop/Taskfile.yml); a successful Web bundle does not establish a
 macOS packaging result.
 

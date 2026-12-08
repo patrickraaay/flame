@@ -100,11 +100,11 @@ func localOrigin(raw string) (string, bool) {
 	switch u.Scheme {
 	case "http", "https":
 		switch u.Hostname() {
-		case "127.0.0.1", "::1", "localhost", "wails.localhost":
+		case "127.0.0.1", "::1", "localhost", "mygo.localhost":
 			return u.Host, true
 		}
-	case "wails":
-		if u.Host == "localhost" || u.Host == "wails" || u.Host == "wails.localhost" {
+	case "mygo":
+		if u.Host == "localhost" {
 			return u.Host, true
 		}
 	}

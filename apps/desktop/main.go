@@ -5,9 +5,13 @@ import (
 	"log"
 
 	"github.com/Tangerg/flame/apps/desktop/internal/bridge"
-	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/events"
-	"github.com/wailsapp/wails/v3/pkg/services/notifications"
+
+	"github.com/egoist/mygo"
+)
+
+var (
+	notificationOpenedEvent = mygo.NewEvent[bridge.NotificationTarget](bridge.NotificationOpenedEvent)
+	viewLinkAvailableEvent  = mygo.NewEvent[bridge.ViewLink](bridge.ViewLinkAvailableEvent)
 )
 
 func main() {
@@ -15,46 +19,53 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	options, err := desktopApplicationOptions(host)
-	if err != nil {
+	if err := registerDesktopWeb(); err != nil {
 		log.Fatal(err)
 	}
-	app := application.New(options)
-	window := app.Window.NewWithOptions(desktopWindowOptions())
-	shell := nativeShell{
-		window: window,
-		reveal: func() {
-			window.UnMinimise()
-			window.Show()
-			window.Focus()
-		},
-		pathOpener:  app.Browser,
-		directories: wailsWorkingDirectoryPicker{dialogs: app.Dialog, window: window},
-		exports:     wailsExportPicker{dialogs: app.Dialog, window: window},
-		notifications: wailsNotifications{
-			service: notifications.New(),
-			opened: func(target bridge.NotificationTarget) {
-				app.Event.Emit(bridge.NotificationOpenedEvent, target)
-			},
-		},
-	}
-	if err := host.bind(shell); err != nil {
-		log.Fatal(err)
-	}
-	app.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(event *application.ApplicationEvent) {
-		if link := host.captureViewLink(event.Context().URL()); link != nil {
-			shell.reveal()
-			app.Event.Emit(bridge.ViewLinkAvailableEvent, link)
+	mygo.Bind(host)
+	mygo.App.OnOpenURL(func(value string) {
+		link := host.captureViewLink(value)
+		if link == nil {
+			return
+		}
+		// Before the window exists the link waits for TakeViewLink.
+		if !host.reveal() {
+			return
+		}
+		if err := viewLinkAvailableEvent.Emit(host.window(), *link); err != nil {
+			log.Printf("desktop host: announce view link: %v", err)
 		}
 	})
-	discardExport := func(*application.WindowEvent) {
-		if err := host.transfer.abort(); err != nil {
-			log.Printf("desktop host: discard export: %v", err)
+	mygo.App.WhenReady(func() {
+		window := mygo.NewWindow(desktopWindowOptions())
+		shell := nativeShell{
+			window: window,
+			reveal: func() {
+				window.Restore()
+				window.Show()
+				window.Focus()
+			},
+			directories: mygoWorkingDirectoryPicker{window: window},
+			exports:     mygoExportPicker{window: window},
+			notifications: mygoNotifications{
+				window:  window,
+				targets: host.notificationTargets,
+			},
 		}
-	}
-	window.RegisterHook(events.Mac.WebViewDidCommitNavigation, discardExport)
-	window.RegisterHook(events.Common.WindowClosing, discardExport)
-	err = errors.Join(app.Run(), host.transfer.abort())
+		if err := host.bind(shell); err != nil {
+			log.Fatal(err)
+		}
+		host.startNotifications()
+		mygo.App.OnNotificationClick(host.notificationClicked)
+		discardExport := func() {
+			if err := host.transfer.abort(); err != nil {
+				log.Printf("desktop host: discard export: %v", err)
+			}
+		}
+		window.OnClose(func(*mygo.CloseEvent) { discardExport() })
+		window.Page().OnDidNavigate(func(string) { discardExport() })
+	})
+	err = errors.Join(mygo.App.Run(), host.transfer.abort())
 	if err != nil {
 		log.Fatal(err)
 	}

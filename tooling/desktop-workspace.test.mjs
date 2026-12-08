@@ -43,26 +43,42 @@ async function runDesktopCommand(
     join(root, "apps/desktop/build/product.mjs"),
     join(directory, "apps/desktop/build/product.mjs"),
   );
-  const workspaces = ["packages/icons", "packages/ui"];
+  await cp(
+    join(root, "apps/desktop/build/product.generated.json"),
+    join(directory, "apps/desktop/build/product.generated.json"),
+  );
+  const workspaces = [
+    "packages/icons",
+    "packages/ui",
+    "plugins",
+    "apps/web",
+  ];
   await writeFile(
     join(directory, "package.json"),
     JSON.stringify({ type: "module", workspaces }),
   );
+  const names = ["@flame/icons", "@flame/ui", "@flame/plugins", "@flame/web"];
   for (const [index, member] of workspaces.entries()) {
     await mkdir(join(directory, member), { recursive: true });
     await writeFile(
       join(directory, member, "package.json"),
       JSON.stringify({
-        name: index === 0 ? "@flame/icons" : "@flame/ui",
+        name: names[index],
         exports: { ".": "./dist/index.js" },
         scripts: { build: "unused" },
       }),
     );
   }
+  await mkdir(join(directory, "apps/web/dist"), { recursive: true });
+  await writeFile(join(directory, "apps/web/dist/index.html"), "<!doctype html>");
+  await cp(
+    join(root, "tooling/publish-directory.mjs"),
+    join(directory, "tooling/publish-directory.mjs"),
+  );
   const bin = join(directory, "bin");
   await mkdir(bin);
   const log = join(directory, "commands.jsonl");
-  for (const executable of ["npm", "wails3", "go", "gofmt", "xcrun"]) {
+  for (const executable of ["npm", "node", "go", "gofmt", "xcrun"]) {
     await writeFile(
       join(bin, executable),
       `#!${process.execPath}
@@ -76,7 +92,8 @@ appendFileSync(process.env.FLAME_DESKTOP_TEST_LOG, JSON.stringify({command, args
   MACOSX_DEPLOYMENT_TARGET: process.env.MACOSX_DEPLOYMENT_TARGET,
 }}) + "\\n");
 if (command === "go" && args[0] === "work") console.log(JSON.stringify({Use: [{DiskPath: "./apps/desktop"}]}));
-if (command === "go" && args[0] === "mod") console.log(JSON.stringify({Require: [{Path: "github.com/wailsapp/wails/v3"}]}));
+if (command === "go" && args[0] === "mod") console.log(JSON.stringify({Require: [{Path: "github.com/egoist/mygo"}]}));
+if (command === "go" && args[0] === "env") console.log(JSON.stringify({GOOS: "darwin", GOARCH: "arm64"}));
 if (command === "xcrun") console.log("platform MACOS\\nminos " + process.env.FLAME_DESKTOP_TEST_MINIMUM);
 `,
       { mode: 0o755 },
@@ -123,9 +140,11 @@ test(
     );
     assert.ok(builds.length > 0);
     for (const { args, environment } of builds) {
-      assert.equal(
-        args[args.indexOf("-ldflags") + 1],
-        desktopProduct.macOS.linkerFlags,
+      assert.ok(
+        args[args.indexOf("-ldflags") + 1].endsWith(
+          desktopProduct.macOS.linkerFlags,
+        ),
+        `build does not carry the deployment policy: ${args.join(" ")}`,
       );
       assert.deepEqual(environment, {
         CGO_ENABLED: "1",

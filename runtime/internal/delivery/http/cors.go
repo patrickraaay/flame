@@ -12,10 +12,10 @@ const corsPreflightCacheLifetime = 10 * time.Minute
 
 func DefaultCORSOrigins() []string {
 	return []string{
-		"wails://localhost",      // Wails macOS/Linux asset server
-		"http://wails.localhost", // Wails Windows asset server
-		"http://127.0.0.1:5174",  // repository Wails/Vite dev task
-		"http://localhost:5173",  // standalone Vite default
+		"mygo://localhost",      // MyGo macOS/Linux asset server
+		"http://mygo.localhost", // MyGo Windows asset server
+		"http://127.0.0.1:5174", // repository desktop/Vite dev task
+		"http://localhost:5173", // standalone Vite default
 	}
 }
 

@@ -9,27 +9,27 @@ import { webArtifacts } from "./webArtifacts.vite.mjs";
 import { BROWSER_TARGETS } from "@flame/component-sdk/build";
 import { artifactGraph } from "./artifactGraph.vite.mjs";
 
-// The dev-server port is declared once, as VITE_PORT in the Taskfile, and handed to both
-// halves of the dev loop: to Vite as `--port`, to the webview as `wails3 dev -port`. It
+// The dev-server port is declared once, in the desktop's MyGo dev command, and handed to
+// both halves of the dev loop: to Vite as `--port`, to the webview as its dev URL. It
 // reaches this file as an environment variable because ONE thing here cannot be set from
 // the command line — see `hmr` below.
 //
 // Absent means Vite is running on its own (a browser, the visual fixtures), and then none
 // of this applies: there is no webview whose origin differs from Vite's, so Vite's own
 // defaults are right and pinning a port would only make two dev servers collide.
-const webviewPort = process.env.WAILS_VITE_PORT;
+const webviewPort = process.env.FLAME_VITE_PORT;
 const host = "127.0.0.1";
 
 // Named chunks; the first rule with a matching path wins.
 const CHUNK_RULES: readonly (readonly [chunk: string, paths: readonly string[]])[] = [
-  // The Wails runtime, which has to stay OFF the startup path: importing it has
+  // The MyGo runtime, which has to stay OFF the startup path: importing it has
   // side effects — it installs listeners and starts talking to a host — and this
   // same bundle runs in a plain browser and in the visual fixtures, where there
   // is no host. `platform/clientHost.ts` imports it dynamically for exactly that reason,
   // and naming its chunk is what makes the split reliable instead of incidental:
   // unnamed, it is a lone module Rolldown may fold into a big neighbour, which is
   // how the entry acquired a monolith twice already.
-  ["wails-runtime", ["node_modules/@wailsio/runtime"]],
+  ["mygo-runtime", ["node_modules/mygo-runtime"]],
   ["vendor", ["node_modules/react/", "node_modules/react-dom/", "node_modules/scheduler/"]],
   ["vendor-motion", ["node_modules/motion"]],
   ["vendor", ["node_modules/zustand"]],
@@ -107,11 +107,10 @@ export default defineConfig({
   optimizeDeps: {
     rolldownOptions: { plugins: [releaseRecordedKey] },
   },
-  // Wails serves the webview through its OWN dev server on a different port, so the page
-  // origin is NOT Vite's. Without `hmr.clientPort` the Vite HMR client in the WebView
-  // opens its WebSocket against the page origin instead of Vite — the handshake fails
-  // silently, and updates compile but never reach the window. Pinning the port (strict,
-  // no fallback drift) plus clientPort makes the HMR socket deterministic.
+  // MyGo loads the page from this dev server at the port its generated configuration
+  // declares, so both halves must agree on one listener: `strictPort` refuses a fallback
+  // port the app would never reach, and the explicit HMR socket keeps reconnects on the
+  // same host and port instead of drifting to a different origin.
   //
   // `127.0.0.1` and not `localhost`: the two disagreed here once, and `localhost`
   // resolves to ::1 on some machines, which leaves the WebView pointed at a port nothing

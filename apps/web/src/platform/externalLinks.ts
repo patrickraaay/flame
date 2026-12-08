@@ -1,19 +1,21 @@
+import { type ClientHost } from "@/platform/host";
+
 const EXTERNAL_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
-// The Wails macOS webview has no new-window handler, so external web and mail
-// links do nothing unless the OS receives them. Browser keeps its native behavior.
+// External web and mail links leave the app through its platform host: the
+// desktop page hands them to the OS, a browser tab keeps its native behavior.
 export function installExternalLinks(
   document: Document,
-  kind: "web" | "desktop",
+  host: Pick<ClientHost, "kind" | "openExternal">,
   reportFailure: (error: unknown, url: string) => void,
 ): () => void {
-  if (kind === "web") return () => {};
+  if (host.kind === "web") return () => {};
   let installed = true;
   const activate = (event: MouseEvent) => {
     const url = externalDestination(document, event);
     if (url === null) return;
     event.preventDefault();
-    void openExternal(url).catch((error: unknown) => {
+    void host.openExternal(url).catch((error: unknown) => {
       if (installed) reportFailure(error, url);
     });
   };
@@ -24,11 +26,6 @@ export function installExternalLinks(
     document.removeEventListener("click", activate);
     document.removeEventListener("auxclick", activate);
   };
-}
-
-async function openExternal(url: string): Promise<void> {
-  const { Browser } = await import("@wailsio/runtime");
-  await Browser.OpenURL(url);
 }
 
 // The link a plain primary or middle click activates, unless it downloads.

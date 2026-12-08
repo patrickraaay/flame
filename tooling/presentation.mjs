@@ -194,6 +194,25 @@ ${pair("NSHumanReadableCopyright", product.copyright)}
 `;
 }
 
+const desktopDevPort = 5174;
+
+function mygoConfig(product) {
+  return {
+    name: product.name,
+    slug: product.slug,
+    identifier: product.identifier,
+    version: product.version,
+    copyright: product.copyright,
+    icon: "build/appicon.png",
+    main: ".",
+    bindings: ".mygo/bindings.ts",
+    devUrl: `http://127.0.0.1:${desktopDevPort}`,
+    devCommand: `FLAME_VITE_PORT=${desktopDevPort} npm --prefix ../web run dev -- --port ${desktopDevPort} --strictPort`,
+    urlSchemes: [installedViewProtocol.scheme],
+    macos: { minimumSystemVersion: product.macOS.minimumVersion },
+  };
+}
+
 function appearanceBootstrap(facts) {
   return `// ${generated}
 (function () {
@@ -304,8 +323,12 @@ export async function presentationOutputs(repository = root) {
     ],
     ["apps/desktop/build/darwin/Info.plist", nativePlist(facts.product, false)],
     [
-      "apps/desktop/build/darwin/Info.dev.plist",
-      nativePlist(facts.product, true),
+      "apps/desktop/mygo.json",
+      await formatted(
+        "apps/desktop/mygo.json",
+        JSON.stringify(mygoConfig(facts.product)),
+        "json",
+      ),
     ],
   ]);
   return outputs;

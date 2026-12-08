@@ -17,8 +17,8 @@ func TestDefaultCORSOriginsAuthorizeShippedDesktopClients(t *testing.T) {
 	defer ts.Close()
 
 	for _, origin := range []string{
-		"wails://localhost",
-		"http://wails.localhost",
+		"mygo://localhost",
+		"http://mygo.localhost",
 		"http://127.0.0.1:5174",
 		"http://localhost:5173",
 	} {
@@ -44,7 +44,12 @@ func TestDefaultCORSOriginsAuthorizeShippedDesktopClients(t *testing.T) {
 	if slices.Contains(runtimehttp.DefaultCORSOrigins(), "*") {
 		t.Fatal("default desktop CORS policy must not allow every browser origin")
 	}
-	for _, unrelated := range []string{"tauri://localhost", "http://localhost:3000"} {
+	for _, unrelated := range []string{
+		"tauri://localhost",
+		"wails://localhost",
+		"http://wails.localhost",
+		"http://localhost:3000",
+	} {
 		if slices.Contains(runtimehttp.DefaultCORSOrigins(), unrelated) {
 			t.Fatalf("default desktop CORS policy still allows unrelated origin %q", unrelated)
 		}

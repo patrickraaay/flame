@@ -54,7 +54,7 @@ function startClient(messages: NotificationFeed, render: (content: ReactNode) =>
     root.unmount();
   };
   const host = createClientHost();
-  const disposeExternalLinks = installExternalLinks(document, host.kind, (error, url) => {
+  const disposeExternalLinks = installExternalLinks(document, host, (error, url) => {
     console.error("[desktop] external link open failed:", error);
     messages.show({
       level: "error",

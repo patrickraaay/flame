@@ -1,76 +1,75 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"log"
 
 	"github.com/Tangerg/flame/apps/desktop/internal/bridge"
-	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/services/notifications"
+
+	"github.com/egoist/mygo"
 )
 
-const notificationTargetKey = "target"
-
 type systemNotifications interface {
-	start(ctx context.Context) error
 	authorization() (bridge.NotificationAuthorization, error)
 	requestAuthorization() error
 	send(notification bridge.DesktopNotification) error
 }
 
-// Only DesktopHost may expose IPC; registering the notification service directly
-// would publish its native methods as additional entry points.
-type wailsNotifications struct {
-	service *notifications.NotificationService
-	opened  func(target bridge.NotificationTarget)
+// Only DesktopHost may expose IPC; the notification runtime stays behind it.
+type mygoNotifications struct {
+	window  *mygo.Window
+	targets *notificationTargets
 }
 
-func (w wailsNotifications) start(ctx context.Context) error {
-	w.service.OnNotificationResponse(func(result notifications.NotificationResult) {
-		if result.Error != nil {
-			log.Printf("desktop host: notification response: %v", result.Error)
-			return
+func (n mygoNotifications) send(notification bridge.DesktopNotification) error {
+	var stored bool
+	if notification.Target != "" {
+		if err := n.targets.put(notification.ID, string(notification.Target)); err != nil {
+			return fmt.Errorf("remember notification target: %w", err)
 		}
-		if result.Response.ActionIdentifier != notifications.DefaultActionIdentifier {
-			return
-		}
-		if target, ok := result.Response.UserInfo[notificationTargetKey].(string); ok {
-			if admitted, err := bridge.NewNotificationTarget(target); err == nil {
-				w.opened(admitted)
-			}
-		}
-	})
-	return w.service.ServiceStartup(ctx, application.ServiceOptions{})
-}
-
-func (w wailsNotifications) requestAuthorization() error {
-	_, err := w.service.RequestNotificationAuthorization()
-	return err
-}
-
-func (w wailsNotifications) send(notification bridge.DesktopNotification) error {
-	return w.service.SendNotification(notifications.NotificationOptions{
+		stored = true
+	}
+	options := mygo.NotificationOptions{
 		ID:    notification.ID,
 		Title: notification.Title,
 		Body:  notification.Body,
-		Data:  map[string]any{notificationTargetKey: string(notification.Target)},
-	})
+	}
+	if err := mygo.NewNotification(options).Show(); err != nil {
+		if !stored {
+			return err
+		}
+		return errors.Join(err, n.targets.remove(notification.ID))
+	}
+	return nil
 }
 
-// Unbundled builds lack a notification centre; that absence must not prevent
+// startNotifications records whether the packaged app can show notifications.
+// An unbundled build has no notification centre; that absence must not prevent
 // the rest of the Desktop from starting.
-func (d *DesktopHost) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
-	if d.shell == nil {
-		return errShellUnbound
-	}
-	if err := d.shell.notifications.start(ctx); err != nil {
-		log.Printf("desktop host: system notifications unavailable: %v", err)
-		return nil
+func (d *DesktopHost) startNotifications() {
+	if d.shell == nil || !mygo.NotificationsSupported() {
+		return
 	}
 	d.notificationsReady.Store(true)
-	return nil
+}
+
+func (d *DesktopHost) notificationClicked(id string) {
+	if d.shell == nil {
+		return
+	}
+	target, err := d.notificationTargets.take(id)
+	if err != nil {
+		log.Printf("desktop host: read notification target: %v", err)
+		return
+	}
+	admitted, err := bridge.NewNotificationTarget(target)
+	if err != nil {
+		return
+	}
+	if err := notificationOpenedEvent.Emit(d.shell.window, admitted); err != nil {
+		log.Printf("desktop host: announce notification target: %v", err)
+	}
 }
 
 func (d *DesktopHost) NotificationAuthorization() (bridge.NotificationAuthorization, error) {

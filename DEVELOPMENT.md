@@ -43,7 +43,7 @@ An optional provider capability remains separate from the ordinary chat contract
 Use the Go version declared in `go.work` and the Node and npm versions
 accepted by the root `engines` constraints. CI pins Node and
 npm in [the check workflow](.github/workflows/check.yml). Desktop uses the exact
-Wails v3 version selected in its module; macOS
+MyGo version selected in its module; macOS
 is the supported native verification and distribution platform.
 
 Run from the repository root:
@@ -57,7 +57,7 @@ Run from the repository root:
 | `make check-author`                     | Export independent author namespaces, pack JS dependencies and verify Go vendor execution without external network or checkout access |
 | `make dev-web` / `make dev-desktop`     | Browser/native development of the same Web product                                                                                    |
 | `make build-runtime` / `make build-cli` | Headless executable and companion plugin distribution                                                                                 |
-| `make package-desktop`                  | Complete Web staging and Wails/native packaging                                                                                       |
+| `make package-desktop`                  | Complete Web staging and native packaging                                                                                       |
 
 The coordinator discovers Go members from `go.work` and npm members from root
 `workspaces`. Native requirements classify the Desktop member explicitly; a

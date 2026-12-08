@@ -126,7 +126,7 @@ describe("Workspace Console through the installed package", () => {
       { scope: "installation", reference: installation.id },
     );
     const session = await fixture.client.sessions.create({ workspace: { path: fixture.root } });
-    const origin = surface === "terminal" ? "wails://localhost" : fixture.baseUrl;
+    const origin = surface === "terminal" ? "mygo://localhost" : fixture.baseUrl;
     const { url } = await binding.query("flame.workspace-console/channel.v1", {
       sessionId: session.id,
       directory: fixture.root,

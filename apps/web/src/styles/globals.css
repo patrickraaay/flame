@@ -349,7 +349,7 @@ body:has([data-slot="notification-toast"])
   height: calc(var(--window-controls-centre) * 2);
   align-items: center;
   -webkit-app-region: no-drag;
-  --wails-draggable: no-drag;
+  --app-region: no-drag;
 }
 
 .agent-dock-control {
@@ -362,7 +362,7 @@ body:has([data-slot="notification-toast"])
   align-items: center;
   gap: var(--spacing);
   -webkit-app-region: no-drag;
-  --wails-draggable: no-drag;
+  --app-region: no-drag;
 }
 
 .agent-drawer {
@@ -669,13 +669,13 @@ body:has([data-slot="notification-toast"])
   padding-inline: var(--reading-gutter);
   background-color: var(--app-header-surface);
   -webkit-app-region: drag;
-  --wails-draggable: drag;
+  --app-region: drag;
 }
 
 .agent-surface-header
   :where(button, a, input, textarea, select, [role="tab"], [role="separator"], [contenteditable]) {
   -webkit-app-region: no-drag;
-  --wails-draggable: no-drag;
+  --app-region: no-drag;
 }
 .agent-shell[data-sidebar="absent"] .agent-surface-header[data-window-corner] {
   padding-inline-start: max(

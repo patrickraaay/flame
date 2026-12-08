@@ -6,7 +6,7 @@ import { STYLEX_CONDITIONS, stylexTransform } from "./stylex.vite.mjs";
 
 const runtimeSuite = "tests/integration/runtime-http/**";
 
-// The application config starts Wails/browser lifetimes that neither test host owns.
+// The application config starts MyGo/browser lifetimes that neither test host owns.
 export default defineConfig({
   // Same transform the app and the fixtures get: without it `stylex.defineVars` reaches the
   // test runtime uncompiled and throws when logic tests import those modules.

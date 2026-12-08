@@ -7,7 +7,7 @@ other checkouts.
 
 1. Reproduce a task in the [UI Lab](lab/README.md). Record the scene and the
    starting state. Follow the main action through inspection and return.
-2. Verify the same path in [Wails](../desktop/README.md). Check keyboard focus,
+2. Verify the same path in [MyGo](../desktop/README.md). Check keyboard focus,
    the selected item, scroll position, and any unsent draft through entry and
    return. For visual changes, inspect both themes and the relevant viewport,
    zoom, accent, or motion preference.

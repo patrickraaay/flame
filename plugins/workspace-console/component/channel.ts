@@ -70,8 +70,8 @@ function localChannel(value: string): URL {
 }
 
 function origin() {
-  return location.protocol === "wails:"
-    ? "wails://" + location.host
+  return location.protocol === "mygo:"
+    ? "mygo://" + location.host
     : location.origin;
 }
 

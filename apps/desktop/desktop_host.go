@@ -4,34 +4,27 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sync/atomic"
 	"time"
-	"unsafe"
 
 	"github.com/Tangerg/flame/apps/desktop/internal/bridge"
 	localruntime "github.com/Tangerg/flame/packages/local-runtime"
 	"github.com/Tangerg/scope/httpguard"
-)
 
-type nativeWindow interface {
-	NativeWindow() unsafe.Pointer
-}
+	"github.com/egoist/mygo"
+)
 
 type workingDirectoryPicker interface {
 	ChooseWorkingDirectory() (string, error)
 }
 
-type pathOpener interface {
-	OpenFile(path string) error
-}
-
 type nativeShell struct {
-	window        nativeWindow
+	window        *mygo.Window
 	reveal        func()
-	pathOpener    pathOpener
 	directories   workingDirectoryPicker
 	exports       exportDestinationPicker
 	notifications systemNotifications
@@ -41,6 +34,7 @@ type DesktopHost struct {
 	transfer             exportTransfer
 	localRuntimeEndpoint string
 	localTokenPath       string
+	notificationTargets  *notificationTargets
 	shell                *nativeShell
 	notificationsReady   atomic.Bool
 	viewLink             atomic.Pointer[bridge.ViewLink]
@@ -60,6 +54,7 @@ func newDesktopHost(productRoot, localRuntimeEndpoint string) (*DesktopHost, err
 	return &DesktopHost{
 		localRuntimeEndpoint: endpoint,
 		localTokenPath:       dataDirectory.LocalTokenPath(),
+		notificationTargets:  newNotificationTargets(dataDirectory),
 	}, nil
 }
 
@@ -87,8 +82,8 @@ func (d *DesktopHost) bind(shell nativeShell) error {
 	if d.shell != nil {
 		return errors.New("desktop host: native shell is already bound")
 	}
-	if shell.window == nil || shell.reveal == nil || shell.pathOpener == nil ||
-		shell.directories == nil || shell.exports == nil || shell.notifications == nil {
+	if shell.window == nil || shell.reveal == nil || shell.directories == nil ||
+		shell.exports == nil || shell.notifications == nil {
 		return errors.New("desktop host: native shell is incomplete")
 	}
 	d.shell = &shell
@@ -107,12 +102,27 @@ func defaultDesktopHost() (*DesktopHost, error) {
 	return newDesktopHost(root, endpoint)
 }
 
+func (d *DesktopHost) reveal() bool {
+	if d.shell == nil {
+		return false
+	}
+	d.shell.reveal()
+	return true
+}
+
+func (d *DesktopHost) window() *mygo.Window {
+	if d.shell == nil {
+		return nil
+	}
+	return d.shell.window
+}
+
 // Fullscreen transitions rebuild the native titlebar, so cached geometry would be stale.
 func (d *DesktopHost) WindowChrome() bridge.WindowChrome {
 	if d.shell == nil {
 		return bridge.WindowChrome{}
 	}
-	controlsCentreY, controlsInlineEnd, measured := nativeWindowChrome(d.shell.window.NativeWindow())
+	controlsCentreY, controlsInlineEnd, measured := nativeWindowChrome(d.shell.window.NativeHandle())
 	if !measured {
 		return bridge.WindowChrome{}
 	}
@@ -152,6 +162,29 @@ func (d *DesktopHost) RevealPath(path string) error {
 	return nil
 }
 
+func (d *DesktopHost) OpenExternal(rawURL string) error {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return fmt.Errorf("desktop host: open external link: %w", err)
+	}
+	if parsed.User != nil {
+		return errors.New("desktop host: external link must not carry credentials")
+	}
+	switch parsed.Scheme {
+	case "http", "https":
+		if parsed.Host == "" {
+			return errors.New("desktop host: external link has no host")
+		}
+	case "mailto":
+	default:
+		return errors.New("desktop host: unsupported external link")
+	}
+	if err := mygo.Shell.OpenExternal(rawURL); err != nil {
+		return fmt.Errorf("desktop host: open external link: %w", err)
+	}
+	return nil
+}
+
 func (d *DesktopHost) OpenPath(path string) error {
 	if d.shell == nil {
 		return errShellUnbound
@@ -160,7 +193,7 @@ func (d *DesktopHost) OpenPath(path string) error {
 	if err != nil {
 		return fmt.Errorf("desktop host: open path: %w", err)
 	}
-	if err := d.shell.pathOpener.OpenFile(clean); err != nil {
+	if err := mygo.Shell.OpenPath(clean); err != nil {
 		return fmt.Errorf("desktop host: open path: %w", err)
 	}
 	return nil

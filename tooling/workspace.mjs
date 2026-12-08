@@ -411,9 +411,8 @@ async function goMembers(native) {
   };
   for (const { directory, manifest } of goWorkspaceMembers()) {
     const requiresNative =
-      manifest.Require?.some(
-        (p) => p.Path === "github.com/wailsapp/wails/v3",
-      ) ?? false;
+      manifest.Require?.some((p) => p.Path === "github.com/egoist/mygo") ??
+      false;
     if (native && !requiresNative) continue;
     const packages =
       requiresNative && !native
@@ -513,16 +512,76 @@ async function check() {
   run("node", ["tooling/qualify-node.mjs"]);
 }
 
+const desktopDirectory = join(root, "apps/desktop");
+
+async function desktopEnvironment() {
+  const { desktopProduct } = await import("../apps/desktop/build/product.mjs");
+  const macOS = desktopProduct.macOS;
+  return {
+    ...process.env,
+    CGO_ENABLED: "1",
+    CGO_CFLAGS: macOS.compilerFlags,
+    CGO_LDFLAGS: macOS.compilerFlags,
+    MACOSX_DEPLOYMENT_TARGET: macOS.minimumVersion,
+  };
+}
+
+async function packageDesktop(output) {
+  if (process.platform !== "darwin")
+    throw new Error("desktop packaging requires macOS");
+  const product = JSON.parse(
+    await readFile(join(desktopDirectory, "build/product.generated.json"), "utf8"),
+  );
+  const target = hostTarget();
+  const destination =
+    output ?? join(root, "out/desktop", `${target.GOOS}-${target.GOARCH}`);
+  if (!output) await stageWeb();
+  const binary = join(destination, "native", product.slug);
+  await mkdir(dirname(binary), { recursive: true });
+  const ldflags = [
+    "-w",
+    "-s",
+    "-X github.com/egoist/mygo.production=1",
+    product.macOS.linkerFlags,
+  ].join(" ");
+  run(
+    "go",
+    [
+      "build",
+      "-mod=readonly",
+      "-trimpath",
+      "-buildvcs=false",
+      "-ldflags",
+      ldflags,
+      "-o",
+      binary,
+      ".",
+    ],
+    desktopDirectory,
+    await desktopEnvironment(),
+  );
+  run(
+    "node",
+    [
+      join(root, "tooling/desktop-bundle.mjs"),
+      "--output",
+      join(destination, `${product.name}.app`),
+      "--binary",
+      binary,
+      "--plist",
+      "build/darwin/Info.plist",
+    ],
+    desktopDirectory,
+  );
+}
+
 async function checkNative() {
   if (process.platform !== "darwin")
     throw new Error("native verification requires the supported macOS host");
   const output = await mkdtemp(join(tmpdir(), "flame-native-check-"));
   try {
-    run(
-      "wails3",
-      ["task", "package", `BIN_DIR=${output}`],
-      join(root, "apps/desktop"),
-    );
+    await stageWeb();
+    await packageDesktop(output);
   } finally {
     await rm(output, { recursive: true, force: true });
   }
@@ -563,6 +622,15 @@ async function develop(command, args, directory) {
   run(command, args, join(root, directory));
 }
 
+async function developDesktop() {
+  await buildShared();
+  // The development build embeds a frontend directory even though Vite serves
+  // the page; mygo skips the staged product at runtime in development.
+  await mkdir(join(desktopDirectory, "assets/web"), { recursive: true });
+  await writeFile(join(desktopDirectory, "assets/web/.gitkeep"), "");
+  run("go", ["tool", "mygo", "dev"], desktopDirectory, await desktopEnvironment());
+}
+
 const COMMANDS = {
   setup,
   generate,
@@ -572,9 +640,8 @@ const COMMANDS = {
   "check-author": () => run("node", ["tooling/check-author.mjs"]),
   "stage-web": stageWeb,
   "dev-web": () => develop("npm", ["run", "dev"], "apps/web"),
-  "dev-desktop": () => develop("wails3", ["task", "dev"], "apps/desktop"),
-  "package-desktop": () =>
-    run("wails3", ["task", "package"], join(root, "apps/desktop")),
+  "dev-desktop": developDesktop,
+  "package-desktop": () => packageDesktop(),
   "build-runtime": () => buildProduct("runtime"),
   "build-cli": () => buildProduct("cli"),
 };

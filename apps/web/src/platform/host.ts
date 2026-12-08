@@ -29,6 +29,7 @@ export interface ClientHost {
   revealWindow(): Promise<void>;
   revealPath(path: string): Promise<boolean>;
   openPath(path: string): Promise<boolean>;
+  openExternal(url: string): Promise<void>;
   openTerminal?(directory: string): Promise<void>;
   notificationAuthorization(): Promise<NotificationAuthorization>;
   requestNotificationAuthorization(): Promise<NotificationAuthorization>;

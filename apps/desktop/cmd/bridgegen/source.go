@@ -199,17 +199,11 @@ func fileMethods(file *ast.File, receiver string, graph *schemaGraph, seen map[s
 		if !ok || !exportedMethodOf(decl, receiver) {
 			continue
 		}
-		if decl.Name.Name == "ServiceStartup" {
-			if !startupHook(decl.Type, imports) {
-				return nil, fmt.Errorf("%s.ServiceStartup does not match the Wails lifecycle hook", receiver)
-			}
-			continue
-		}
 		if seen[decl.Name.Name] {
 			return nil, fmt.Errorf("service repeats method %s", decl.Name.Name)
 		}
 		seen[decl.Name.Name] = true
-		method, err := graph.method(decl, file.Name.Name+"."+receiver+"."+decl.Name.Name, imports)
+		method, err := graph.method(decl, receiver+"."+decl.Name.Name, imports)
 		if err != nil {
 			return nil, err
 		}
@@ -292,25 +286,9 @@ func (g *schemaGraph) method(decl *ast.FuncDecl, fqn string, imports map[string]
 	}
 }
 
-func startupHook(signature *ast.FuncType, imports map[string]string) bool {
-	return signature.Params != nil && len(signature.Params.List) == 2 &&
-		isImported(signature.Params.List[0].Type, imports, "context", "Context") &&
-		isImported(signature.Params.List[1].Type, imports, "github.com/wailsapp/wails/v3/pkg/application", "ServiceOptions") &&
-		signature.Results != nil && len(signature.Results.List) == 1 && isErrorType(signature.Results.List[0].Type)
-}
-
 func isErrorType(expression ast.Expr) bool {
 	identifier, ok := expression.(*ast.Ident)
 	return ok && identifier.Name == "error"
-}
-
-func isImported(expression ast.Expr, imports map[string]string, path, name string) bool {
-	selector, ok := expression.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	qualifier, ok := selector.X.(*ast.Ident)
-	return ok && imports[qualifier.Name] == path && selector.Sel.Name == name
 }
 
 func (g *schemaGraph) expression(expression ast.Expr, imports map[string]string) (*wiregen.Schema, error) {

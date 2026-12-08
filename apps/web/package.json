@@ -49,7 +49,7 @@
     "@tanstack/react-pacer": "^0.24.1",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
-    "@wailsio/runtime": "3.1.0",
+    "mygo-runtime": "1.0.0-beta.6",
     "clsx": "^2.1.1",
     "culori": "^4.0.2",
     "dompurify": "^3.5.1",

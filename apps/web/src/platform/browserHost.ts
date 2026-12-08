@@ -31,6 +31,9 @@ export function createBrowserHost(): ClientHost {
     },
     revealPath: async () => false,
     openPath: async () => false,
+    async openExternal(url) {
+      window.open(url, "_blank", "noopener");
+    },
     notificationAuthorization: async () => browserAuthorization(),
     async requestNotificationAuthorization() {
       if (typeof Notification === "undefined") return "unsupported";

@@ -1,6 +1,6 @@
 # Shared Web product
 
-Flame uses one React application in browsers and in the [Wails desktop host](../desktop/README.md).
+Flame uses one React application in browsers and in the [MyGo desktop host](../desktop/README.md).
 The [Web architecture](ARCHITECTURE.md) maps feature owners, public boundaries,
 connection lifetimes, and client state. Runtime provides durable state through
 the [TypeScript client](../../sdk/typescript/client/README.md).
@@ -45,7 +45,7 @@ Edit their owners and run `make generate`.
 
 [The Web policy](webPolicy.mjs) defines document security headers.
 [The artifact build](webArtifacts.vite.mjs) records the policy with a complete
-inventory of the published files and their final digests. Runtime and Wails
+inventory of the published files and their final digests. Runtime and MyGo
 serve that distribution through
 [`local-runtime/webassets`](../../packages/local-runtime/webassets).
 Each main HTML response pairs a fresh script nonce with its CSP, prevents

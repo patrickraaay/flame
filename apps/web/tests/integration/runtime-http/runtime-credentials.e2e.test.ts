@@ -317,7 +317,7 @@ it("reconnects Web and Desktop to the same registered Runtime and original appro
     const preflight = await fetch(endpoint + HTTP_ENDPOINTS.rpc.path, {
       method: "OPTIONS",
       headers: {
-        Origin: "wails://localhost",
+        Origin: "mygo://localhost",
         "Access-Control-Request-Method": "POST",
         "Access-Control-Request-Headers": HTTP_HEADERS.runtimeStore,
       },

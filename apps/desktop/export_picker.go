@@ -3,21 +3,19 @@ package main
 import (
 	"fmt"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/egoist/mygo"
 )
 
-type wailsExportPicker struct {
-	dialogs *application.DialogManager
-	window  application.Window
+type mygoExportPicker struct {
+	window *mygo.Window
 }
 
-func (w wailsExportPicker) ChooseFileDestination(suggestedFilename string) (string, error) {
-	destination, err := w.dialogs.SaveFile().
-		CanCreateDirectories(true).
-		AllowsOtherFileTypes(true).
-		SetFilename(suggestedFilename).
-		AttachToWindow(w.window).
-		PromptForSingleSelection()
+func (p mygoExportPicker) ChooseFileDestination(suggestedFilename string) (string, error) {
+	destination, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
+		Parent:            p.window,
+		DefaultPath:       suggestedFilename,
+		CreateDirectories: true,
+	})
 	if err != nil {
 		return "", fmt.Errorf("open save dialog: %w", err)
 	}

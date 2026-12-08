@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/brand/flame-mark.png" alt="Flame" width="144" /></p>
 
-Flame is an agent product with a Go Runtime, a terminal CLI, and one React application for Browser and Wails. Workflow providers decide Goal transitions and author Plan versions. Runtime owns their version-checked commits, durable Session and Run history, execution, and recovery. Clients own interaction and presentation. Scope supplies the agent framework and provider libraries.
+Flame is an agent product with a Go Runtime, a terminal CLI, and one React application for Browser and MyGo. Workflow providers decide Goal transitions and author Plan versions. Runtime owns their version-checked commits, durable Session and Run history, execution, and recovery. Clients own interaction and presentation. Scope supplies the agent framework and provider libraries.
 
 ## Repository
 
@@ -10,8 +10,8 @@ Flame is an agent product with a Go Runtime, a terminal CLI, and one React appli
 | ---------------------------------- | -------------------------------------------------------------------------- |
 | `runtime/`                         | Semantic core, HTTP delivery, local Go binding and Host contract generator |
 | `apps/cli/`                        | Scriptable `flame` command and interactive terminal                        |
-| `apps/web/`                        | Shared Browser/Wails product UI                                            |
-| `apps/desktop/`                    | Native Wails host and macOS packaging                                      |
+| `apps/web/`                        | Shared Browser/MyGo product UI                                            |
+| `apps/desktop/`                    | Native MyGo host and macOS packaging                                      |
 | `sdk/go/`                          | Flame Go contracts, remote client and product-specific plugin author APIs  |
 | `sdk/typescript/client/`           | `@flame/runtime-client`, generated wire projection and client              |
 | `sdk/typescript/backend/`          | `@flame/backend-sdk`, TypeScript backend authoring API                     |

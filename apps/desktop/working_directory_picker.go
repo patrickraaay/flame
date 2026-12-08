@@ -1,18 +1,22 @@
 package main
 
-import "github.com/wailsapp/wails/v3/pkg/application"
+import "github.com/egoist/mygo"
 
-type wailsWorkingDirectoryPicker struct {
-	dialogs *application.DialogManager
-	window  application.Window
+type mygoWorkingDirectoryPicker struct {
+	window *mygo.Window
 }
 
-func (w wailsWorkingDirectoryPicker) ChooseWorkingDirectory() (string, error) {
-	return w.dialogs.OpenFile().
-		CanChooseDirectories(true).
-		CanChooseFiles(false).
-		CanCreateDirectories(true).
-		ResolvesAliases(true).
-		AttachToWindow(w.window).
-		PromptForSingleSelection()
+func (p mygoWorkingDirectoryPicker) ChooseWorkingDirectory() (string, error) {
+	selected, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:            p.window,
+		Directory:         true,
+		CreateDirectories: true,
+	})
+	if err != nil {
+		return "", err
+	}
+	if len(selected) == 0 {
+		return "", nil
+	}
+	return selected[0], nil
 }

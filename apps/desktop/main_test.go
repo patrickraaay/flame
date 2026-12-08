@@ -9,13 +9,12 @@ import (
 )
 
 func TestStagedWebApplicationIsServedAtTheNativeRoot(t *testing.T) {
-	host := mustDesktopHost(t, t.TempDir())
 	response := httptest.NewRecorder()
-	options, err := desktopApplicationOptions(host)
+	handler, err := desktopWebHandler()
 	if err != nil {
 		t.Fatal(err)
 	}
-	options.Assets.Handler.ServeHTTP(response, httptest.NewRequest("GET", "/", nil))
+	handler.ServeHTTP(response, httptest.NewRequest("GET", "/", nil))
 	expected, err := assets.ReadFile("assets/web/index.html")
 	if err != nil {
 		t.Fatal(err)
@@ -37,7 +36,7 @@ func TestStagedWebApplicationIsServedAtTheNativeRoot(t *testing.T) {
 			t.Fatal(err)
 		}
 		response := httptest.NewRecorder()
-		options.Assets.Handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
 		if response.Code != http.StatusOK || !bytes.Equal(response.Body.Bytes(), expected) {
 			t.Fatalf("native root does not serve the published asset %q: status=%d", path, response.Code)
 		}

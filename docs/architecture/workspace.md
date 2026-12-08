@@ -71,7 +71,7 @@ import first-party implementation packages. Product integration uses public
 bindings; private adapter/bootstrapping contract tests remain adjacent to the
 boundary they exercise.
 
-Web `app` composes product policy, `platform` supplies Browser/Wails effects,
+Web `app` composes product policy, `platform` supplies Browser/MyGo effects,
 `features` owns actual user capabilities and Frame supplies generic registration, lifetimes and React hosting.
 The consumer adapters never import product features to select providers. Business point declarations, types and selectors live at the feature's
 real public source. Connection owns endpoint/client/journal/generation retirement;
@@ -109,6 +109,6 @@ Web feature construction captures explicit dependencies and creates each feature
 slot cannot preserve state from a previous instance because such slots do not exist.
 
 Desktop embeds generated `assets/web`, staged from the exact Web `dist` output.
-Wails tasks delegate the shared build graph to the root. Native packaging inputs
+MyGo dev delegates the shared build graph to the root. Native packaging inputs
 remain source under `apps/desktop/build`; icon masters and brand originals remain
 source under `packages/icons/source` and `assets/brand`.

@@ -2,11 +2,13 @@ package main
 
 import (
 	"embed"
+	"fmt"
 	"io/fs"
+	"net/http"
 
 	"github.com/Tangerg/flame/packages/local-runtime/webassets"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/egoist/mygo"
 )
 
 //go:embed all:assets/web
@@ -19,56 +21,52 @@ const (
 	minimumWindowHeight = 720
 )
 
-func desktopApplicationOptions(host *DesktopHost) (application.Options, error) {
+// registerDesktopWeb serves the staged Web product at mygo://localhost/ in
+// builds. Development builds load the Vite server through MYGO_DEV_URL instead.
+func registerDesktopWeb() error {
+	if mygo.IsDev() {
+		return nil
+	}
+	handler, err := desktopWebHandler()
+	if err != nil {
+		return err
+	}
+	if err := mygo.Protocol.Handle("mygo", handler); err != nil {
+		return fmt.Errorf("register desktop web assets: %w", err)
+	}
+	return nil
+}
+
+func desktopWebHandler() (http.Handler, error) {
 	distribution, err := fs.Sub(assets, "assets/web")
 	if err != nil {
-		return application.Options{}, err
+		return nil, err
 	}
 	handler, err := webassets.New(distribution.Open)
 	if err != nil {
-		return application.Options{}, err
+		return nil, err
 	}
-	return application.Options{
-		Name:        productName,
-		Description: productDescription,
-		Services:    []application.Service{application.NewService(host)},
-		Assets: application.AssetOptions{
-			Handler: handler,
-		},
-		Mac: application.MacOptions{
-			ApplicationShouldTerminateAfterLastWindowClosed: true,
-		},
-	}, nil
+	return handler, nil
 }
 
-func desktopWindowBackground() application.RGBA {
-	if !systemPrefersDarkAppearance() {
-		return application.NewRGB(bootstrapLightRed, bootstrapLightGreen, bootstrapLightBlue)
+func desktopWindowOptions() mygo.WindowOptions {
+	return mygo.WindowOptions{
+		Title:           productName,
+		Width:           defaultWindowWidth,
+		Height:          defaultWindowHeight,
+		MinWidth:        minimumWindowWidth,
+		MinHeight:       minimumWindowHeight,
+		URL:             "/",
+		BackgroundColor: desktopWindowBackground(),
+		// The app draws the title bar under the system window controls, as the
+		// compact toolbar of the former native host did.
+		TitleBarStyle: mygo.TitleBarHiddenInset,
 	}
-	return application.NewRGB(bootstrapDarkRed, bootstrapDarkGreen, bootstrapDarkBlue)
 }
 
-func desktopWindowOptions() application.WebviewWindowOptions {
-	return application.WebviewWindowOptions{
-		Title:            productName,
-		Width:            defaultWindowWidth,
-		Height:           defaultWindowHeight,
-		MinWidth:         minimumWindowWidth,
-		MinHeight:        minimumWindowHeight,
-		URL:              "/",
-		BackgroundColour: desktopWindowBackground(),
-		Mac: application.MacWindow{
-			TitleBar: application.MacTitleBar{
-				AppearsTransparent:   true,
-				HideTitle:            true,
-				FullSizeContent:      true,
-				UseToolbar:           true,
-				HideToolbarSeparator: true,
-				// Automatic style resolves a transparent-titlebar window to a 66pt titlebar,
-				// placing the controls below the app header. Declare compact style at creation.
-				ToolbarStyle: application.MacToolbarStyleUnifiedCompact,
-			},
-			Appearance: application.NSAppearanceNameAqua,
-		},
+func desktopWindowBackground() string {
+	if systemPrefersDarkAppearance() {
+		return fmt.Sprintf("#%02x%02x%02x", bootstrapDarkRed, bootstrapDarkGreen, bootstrapDarkBlue)
 	}
+	return fmt.Sprintf("#%02x%02x%02x", bootstrapLightRed, bootstrapLightGreen, bootstrapLightBlue)
 }
