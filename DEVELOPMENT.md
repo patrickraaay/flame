@@ -53,11 +53,12 @@ Run from the repository root:
 | `make setup`                            | Check the toolchain, prepare immutable candidate modules, install root npm dependencies and shared assets                             |
 | `make generate`                         | Invoke SDK, publisher, Host, consumer and Native generators in dependency order                                                       |
 | `make check`                            | Generated artifact consistency, independent Go member builds and product/distribution tests                                           |
-| `make check-native`                     | Verify the signed macOS package and test/build Desktop                                                                               |
+| `make check-native`                     | Verify the signed macOS package and test/build Desktop                                                                                |
 | `make check-author`                     | Export independent author namespaces, pack JS dependencies and verify Go vendor execution without external network or checkout access |
 | `make dev-web` / `make dev-desktop`     | Browser/native development of the same Web product                                                                                    |
 | `make build-runtime` / `make build-cli` | Headless executable and companion plugin distribution                                                                                 |
-| `make package-desktop`                  | Complete Web staging and native packaging                                                                                       |
+| `make package-desktop`                  | Complete Web staging and native packaging                                                                                             |
+| `make release-desktop`                  | Build, verify and package the macOS DMG (optional signing and notarization)                                                           |
 
 The coordinator discovers Go members from `go.work` and npm members from root
 `workspaces`. Native requirements classify the Desktop member explicitly; a

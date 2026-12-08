@@ -6,8 +6,10 @@ import {
   readdir,
   realpath,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -302,7 +304,9 @@ export async function checkGenerated() {
         '$1"stale-sample-version"',
       ),
     );
-    await rm(join(dirname(discoverySample), "method.sessions.export.resp.json"));
+    await rm(
+      join(dirname(discoverySample), "method.sessions.export.resp.json"),
+    );
     await generate(scratch);
     const changed = [
       run("git", ["diff", "--name-status"], scratch, process.env, true)
@@ -530,7 +534,10 @@ async function packageDesktop(output) {
   if (process.platform !== "darwin")
     throw new Error("desktop packaging requires macOS");
   const product = JSON.parse(
-    await readFile(join(desktopDirectory, "build/product.generated.json"), "utf8"),
+    await readFile(
+      join(desktopDirectory, "build/product.generated.json"),
+      "utf8",
+    ),
   );
   const target = hostTarget();
   const destination =
@@ -560,12 +567,13 @@ async function packageDesktop(output) {
     desktopDirectory,
     await desktopEnvironment(),
   );
+  const app = join(destination, `${product.name}.app`);
   run(
     "node",
     [
       join(root, "tooling/desktop-bundle.mjs"),
       "--output",
-      join(destination, `${product.name}.app`),
+      app,
       "--binary",
       binary,
       "--plist",
@@ -573,6 +581,87 @@ async function packageDesktop(output) {
     ],
     desktopDirectory,
   );
+  return { app, binary, destination, product };
+}
+
+async function releaseDesktop() {
+  const identity = (process.env.FLAME_MACOS_SIGNING_IDENTITY ?? "").trim();
+  const profile = (process.env.FLAME_NOTARY_PROFILE ?? "").trim();
+  if (profile && !identity) {
+    throw new Error(
+      "FLAME_NOTARY_PROFILE needs FLAME_MACOS_SIGNING_IDENTITY; notarization requires a Developer ID",
+    );
+  }
+  const { app, destination, product } = await packageDesktop();
+  const arch = hostTarget().GOARCH;
+  if (identity) {
+    run("codesign", [
+      "--force",
+      "--options",
+      "runtime",
+      "--timestamp",
+      "--sign",
+      identity,
+      app,
+    ]);
+    run("codesign", ["--verify", "--strict", "--verbose=2", app]);
+  } else {
+    console.warn(
+      "release: FLAME_MACOS_SIGNING_IDENTITY is unset; keeping the ad hoc signature; the package cannot be notarized",
+    );
+  }
+  const staging = await mkdtemp(join(tmpdir(), "flame-release-"));
+  try {
+    const bundled = join(staging, `${product.name}.app`);
+    await cp(app, bundled, { recursive: true, verbatimSymlinks: true });
+    // The copy must still verify: a DMG holding a broken signature is useless.
+    run("codesign", ["--verify", "--strict", bundled]);
+    await symlink("/Applications", join(staging, "Applications"));
+    const dmg = join(
+      destination,
+      `${product.slug}-${product.version}-${arch}.dmg`,
+    );
+    run("hdiutil", [
+      "create",
+      "-volname",
+      product.name,
+      "-srcfolder",
+      staging,
+      "-ov",
+      "-format",
+      "UDZO",
+      dmg,
+    ]);
+    if (identity) {
+      run("codesign", ["--force", "--timestamp", "--sign", identity, dmg]);
+    }
+    if (profile) {
+      run("xcrun", [
+        "notarytool",
+        "submit",
+        dmg,
+        "--keychain-profile",
+        profile,
+        "--wait",
+      ]);
+      run("xcrun", ["stapler", "staple", dmg]);
+      run("xcrun", ["stapler", "validate", dmg], root, process.env, true);
+    }
+    run("hdiutil", ["verify", dmg], root, process.env, true);
+    const bytes = await readFile(dmg);
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    console.log(
+      [
+        `release: ${dmg}`,
+        `  size: ${(bytes.length / 1048576).toFixed(1)} MiB`,
+        `  sha256: ${sha256}`,
+        `  signed: ${identity || "ad hoc"}`,
+        `  notarized: ${profile ? "yes" : "no"}`,
+      ].join("\n"),
+    );
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
 }
 
 async function checkNative() {
@@ -609,9 +698,14 @@ async function buildProduct(kind) {
         env: productBuildEnvironment(),
       });
       if (kind === "runtime") {
-        await cp(join(root, "apps/web/dist"), join(candidate, "web"), { recursive: true });
+        await cp(join(root, "apps/web/dist"), join(candidate, "web"), {
+          recursive: true,
+        });
         if (target.GOOS === "darwin")
-          await cp(join(root, "tooling/install-user-runtime.sh"), join(candidate, "install-user-runtime"));
+          await cp(
+            join(root, "tooling/install-user-runtime.sh"),
+            join(candidate, "install-user-runtime"),
+          );
       }
     },
   });
@@ -628,7 +722,12 @@ async function developDesktop() {
   // the page; mygo skips the staged product at runtime in development.
   await mkdir(join(desktopDirectory, "assets/web"), { recursive: true });
   await writeFile(join(desktopDirectory, "assets/web/.gitkeep"), "");
-  run("go", ["tool", "mygo", "dev"], desktopDirectory, await desktopEnvironment());
+  run(
+    "go",
+    ["tool", "mygo", "dev"],
+    desktopDirectory,
+    await desktopEnvironment(),
+  );
 }
 
 const COMMANDS = {
@@ -642,6 +741,7 @@ const COMMANDS = {
   "dev-web": () => develop("npm", ["run", "dev"], "apps/web"),
   "dev-desktop": developDesktop,
   "package-desktop": () => packageDesktop(),
+  "release-desktop": releaseDesktop,
   "build-runtime": () => buildProduct("runtime"),
   "build-cli": () => buildProduct("cli"),
 };

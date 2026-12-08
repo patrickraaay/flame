@@ -17,6 +17,7 @@ make setup
 make dev-desktop
 make check-native
 make package-desktop
+make release-desktop
 ```
 
 Root staging builds shared icons/UI, installed components and `apps/web/dist`.
@@ -123,6 +124,14 @@ requires a new selection. An empty file can finish without an append.
 Cancellation, a main-frame navigation, shutdown, and failed transfers discard staged bytes.
 Cleanup errors remain visible. The transfer retains ownership of a staging file after a
 failed removal and blocks another export until the staging file is removed.
+
+`make release-desktop` packages the app, assembles
+`<slug>-<version>-<arch>.dmg` with its Applications link, verifies the app
+signature and the image checksum, and prints the DMG's SHA-256. Export
+`FLAME_MACOS_SIGNING_IDENTITY` (a Developer ID Application identity) to replace
+the ad-hoc signature; export `FLAME_NOTARY_PROFILE` (a `notarytool`
+keychain profile) to submit, staple and validate the DMG. Without an identity
+the package stays ad hoc signed and Gatekeeper blocks it on other Macs.
 
 `make check-native` stages the Web product, packages the Desktop app in a temporary
 output directory, and runs the native Go tests and build.
